@@ -1,0 +1,616 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KR Rocket Casino</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent: #38bdf8;
+            --gold: #fbbf24;
+            --text: #f8fafc;
+            --danger: #ef4444;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* Экран приветствия */
+        #splash-screen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle, #1e293b 0%, #0f172a 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.5s;
+        }
+
+        .btn-start {
+            padding: 20px 40px;
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent);
+            background: rgba(56, 189, 248, 0.1);
+            border: 2px solid var(--accent);
+            border-radius: 15px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* Главное меню */
+        #main-menu {
+            display: none;
+            height: 100vh;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .balance-display {
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--gold);
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .menu-item {
+            background: var(--card-bg);
+            padding: 30px 10px;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Игра Ракетка */
+        #rocket-game {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .rocket-stage {
+            width: 100%;
+            height: 300px;
+            background: #020617;
+            position: relative;
+            overflow: hidden;
+            border-radius: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #rocket-img {
+            font-size: 50px;
+            position: absolute;
+            bottom: 20px;
+            transition: transform 0.1s linear;
+        }
+
+        #multiplier {
+            font-size: 3rem;
+            font-weight: bold;
+            z-index: 10;
+        }
+
+        .history {
+            display: flex;
+            gap: 5px;
+            overflow-x: auto;
+            width: 100%;
+            padding: 10px 0;
+        }
+
+        .hist-item {
+            padding: 5px 10px;
+            background: #334155;
+            border-radius: 5px;
+            font-size: 0.8rem;
+        }
+
+        /* Кейсы */
+        #cases-menu {
+            display: none;
+            padding: 10px;
+        }
+
+        .ribbon-container {
+            width: 100%;
+            height: 120px;
+            background: #020617;
+            margin: 20px 0;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid var(--accent);
+        }
+
+        .ribbon-track {
+            display: flex;
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            transition: transform 5s cubic-bezier(0.15, 0, 0.15, 1);
+        }
+
+        .ribbon-item {
+            min-width: 100px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-right: 1px solid #1e293b;
+            background: var(--card-bg);
+        }
+
+        .ribbon-item img { width: 50px; }
+
+        .ribbon-center-line {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 2px;
+            height: 100%;
+            background: var(--danger);
+            z-index: 5;
+            transform: translateX(-50%);
+        }
+
+        /* Профиль */
+        #profile-tab {
+            display: none;
+            padding: 20px;
+        }
+
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .avatar {
+            width: 80px;
+            height: 80px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+        }
+
+        .action-btns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-green { background: #22c55e; color: white; }
+        .btn-blue { background: #3b82f6; color: white; }
+
+        .inventory {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .inv-item {
+            background: var(--card-bg);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.7rem;
+        }
+
+        /* Навигация снизу */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            background: var(--card-bg);
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 0;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .nav-btn {
+            cursor: pointer;
+            opacity: 0.6;
+        }
+
+        .nav-btn.active {
+            opacity: 1;
+            color: var(--accent);
+        }
+
+        .hidden { display: none !important; }
+
+        /* Модальные окна */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        .modal-content {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 15px;
+            width: 80%;
+            text-align: center;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: white;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen">
+        <button class="btn-start" onclick="initApp()">KR rocket</button>
+    </div>
+
+    <div id="main-menu">
+        <div class="balance-display">⭐ <span id="balance-val">100</span></div>
+
+        <div id="game-section">
+            <div class="menu-grid" id="home-nav">
+                <div class="menu-item" onclick="showTab('rocket')">🚀 Ракетка</div>
+                <div class="menu-item" onclick="showTab('cases')">📦 Кейсы</div>
+            </div>
+
+            <div id="rocket-game" class="hidden">
+                <div class="rocket-stage">
+                    <div id="multiplier">1.00x</div>
+                    <div id="rocket-img">🚀</div>
+                </div>
+                <div style="display:flex; gap:10px; margin-bottom:10px; width: 100%;">
+                    <input type="number" id="bet-amount" placeholder="Ставка" value="10">
+                    <button class="btn btn-blue" id="play-rocket-btn" onclick="startRocket()">ИГРАТЬ</button>
+                </div>
+                <div class="history" id="rocket-history"></div>
+            </div>
+
+            <div id="cases-menu" class="hidden">
+                <h3>Кейс MAJOR (50 ⭐)</h3>
+                <div class="ribbon-container">
+                    <div class="ribbon-center-line"></div>
+                    <div class="ribbon-track" id="ribbon-track"></div>
+                </div>
+                <div style="display:flex; justify-content: space-around;">
+                    <button class="btn btn-green" onclick="openCase(1)">x1</button>
+                    <button class="btn btn-green" onclick="openCase(3)">x3</button>
+                    <button class="btn btn-green" onclick="openCase(5)">x5</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="profile-tab" class="hidden">
+            <div class="profile-header">
+                <div class="avatar">👤</div>
+                <div>
+                    <div id="user-name" style="font-weight: bold; font-size: 1.2rem;">Игрок</div>
+                    <div style="color: var(--gold);">⭐ <span id="profile-balance">100</span></div>
+                </div>
+            </div>
+            <div class="action-btns">
+                <button class="btn btn-green" onclick="toggleModal('deposit')">Пополнить</button>
+                <button class="btn btn-blue" onclick="toggleModal('withdraw')">Вывести</button>
+            </div>
+            <h4>Инвентарь</h4>
+            <div class="inventory" id="inventory-list">
+                </div>
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-btn active" onclick="showTab('main')">🏠 Главная</div>
+            <div class="nav-btn" onclick="showTab('profile')">👤 Профиль</div>
+        </div>
+    </div>
+
+    <div id="modal" class="modal">
+        <div class="modal-content" id="modal-body"></div>
+    </div>
+
+    <script>
+        // Состояние приложения
+        let state = {
+            stars: 1000,
+            inventory: [],
+            rocketHistory: [],
+            isRocketRunning: false
+        };
+
+        const items = [
+            { id: 1, name: 'Мишка', price: 15, img: '🧸' },
+            { id: 2, name: 'Цветы', price: 50, img: '💐' },
+            { id: 3, name: 'Кольцо', price: 100, img: '💍' },
+            { id: 4, name: 'NFT Monkey', price: 250, img: '🐵' },
+            { id: 5, name: 'NFT Star', price: 500, img: '⭐' }
+        ];
+
+        // Загрузка данных
+        function initApp() {
+            const saved = localStorage.getItem('kr_rocket_save');
+            if (saved) state = JSON.parse(saved);
+            
+            updateUI();
+            document.getElementById('splash-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('splash-screen').style.display = 'none';
+                document.getElementById('main-menu').style.display = 'flex';
+            }, 500);
+        }
+
+        function saveState() {
+            localStorage.setItem('kr_rocket_save', JSON.stringify(state));
+        }
+
+        function updateUI() {
+            document.getElementById('balance-val').innerText = state.stars;
+            document.getElementById('profile-balance').innerText = state.stars;
+            renderInventory();
+            saveState();
+        }
+
+        // Навигация
+        function showTab(tab) {
+            document.getElementById('game-section').classList.add('hidden');
+            document.getElementById('rocket-game').classList.add('hidden');
+            document.getElementById('cases-menu').classList.add('hidden');
+            document.getElementById('profile-tab').classList.add('hidden');
+            document.getElementById('home-nav').classList.add('hidden');
+
+            if (tab === 'main') {
+                document.getElementById('game-section').classList.remove('hidden');
+                document.getElementById('home-nav').classList.remove('hidden');
+            } else if (tab === 'rocket') {
+                document.getElementById('game-section').classList.remove('hidden');
+                document.getElementById('rocket-game').classList.remove('hidden');
+            } else if (tab === 'cases') {
+                document.getElementById('game-section').classList.remove('hidden');
+                document.getElementById('cases-menu').classList.remove('hidden');
+                prepareRibbon();
+            } else if (tab === 'profile') {
+                document.getElementById('profile-tab').classList.remove('hidden');
+            }
+        }
+
+        // --- ЛОГИКА РАКЕТКИ ---
+        function startRocket() {
+            if (state.isRocketRunning) return;
+            
+            const bet = parseInt(document.getElementById('bet-amount').value);
+            if (bet > state.stars || bet <= 0) return alert('Недостаточно звезд!');
+
+            state.stars -= bet;
+            state.isRocketRunning = true;
+            updateUI();
+
+            let multiplier = 1.00;
+            const crashPoint = (Math.random() * 10 + 1).toFixed(2); // Для примера макс 10, можно до 700
+            const rocketImg = document.getElementById('rocket-img');
+            const multText = document.getElementById('multiplier');
+            const btn = document.getElementById('play-rocket-btn');
+            
+            btn.innerText = "ЗАБРАТЬ";
+            btn.onclick = () => cashOut(multiplier);
+
+            const interval = setInterval(() => {
+                multiplier += 0.01 + (multiplier * 0.005);
+                multText.innerText = multiplier.toFixed(2) + 'x';
+                rocketImg.style.transform = `translateY(-${multiplier * 10}px) rotate(-45deg)`;
+
+                if (multiplier >= crashPoint) {
+                    clearInterval(interval);
+                    crash(multiplier);
+                }
+            }, 50);
+
+            function cashOut(val) {
+                clearInterval(interval);
+                const win = Math.floor(bet * val);
+                state.stars += win;
+                finishRound(val, true);
+            }
+
+            function crash(val) {
+                if (navigator.vibrate) navigator.vibrate(200);
+                multText.style.color = 'var(--danger)';
+                setTimeout(() => {
+                    multText.style.color = 'white';
+                    finishRound(val, false);
+                }, 1000);
+            }
+
+            function finishRound(val, won) {
+                state.isRocketRunning = false;
+                state.rocketHistory.unshift(val.toFixed(2));
+                if (state.rocketHistory.length > 10) state.rocketHistory.pop();
+                
+                renderHistory();
+                rocketImg.style.transform = 'translateY(0)';
+                multText.innerText = 'Пауза 5с...';
+                btn.innerText = "ЖДЕМ";
+                btn.onclick = null;
+
+                setTimeout(() => {
+                    btn.innerText = "ИГРАТЬ";
+                    btn.onclick = startRocket;
+                    multText.innerText = '1.00x';
+                    updateUI();
+                }, 5000);
+            }
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('rocket-history');
+            container.innerHTML = state.rocketHistory.map(h => `<div class="hist-item">${h}x</div>`).join('');
+        }
+
+        // --- ЛОГИКА КЕЙСОВ ---
+        function prepareRibbon() {
+            const track = document.getElementById('ribbon-track');
+            track.innerHTML = '';
+            // Создаем 50 случайных элементов для ленты
+            for (let i = 0; i < 50; i++) {
+                const item = items[Math.floor(Math.random() * items.length)];
+                track.innerHTML += `
+                    <div class="ribbon-item">
+                        <span>${item.img}</span>
+                        <small>${item.name}</small>
+                    </div>
+                `;
+            }
+        }
+
+        function openCase(count) {
+            const cost = 50 * count;
+            if (state.stars < cost) return alert('Нужно больше звезд!');
+            
+            state.stars -= cost;
+            updateUI();
+
+            const track = document.getElementById('ribbon-track');
+            track.style.transition = 'none';
+            track.style.transform = 'translateX(0)';
+            
+            prepareRibbon();
+
+            setTimeout(() => {
+                track.style.transition = 'transform 4s cubic-bezier(0.15, 0, 0.15, 1)';
+                const stopAt = 30; // Индекс выигрышного предмета
+                const itemWidth = 100;
+                const offset = -(stopAt * itemWidth) + (window.innerWidth / 2) - (itemWidth / 2);
+                track.style.transform = `translateX(${offset}px)`;
+
+                setTimeout(() => {
+                    const winItem = items[Math.floor(Math.random() * items.length)];
+                    showWinModal(winItem);
+                }, 4200);
+            }, 50);
+        }
+
+        function showWinModal(item) {
+            const modal = document.getElementById('modal');
+            const body = document.getElementById('modal-body');
+            modal.style.display = 'flex';
+            body.innerHTML = `
+                <h2>Вы выбили: ${item.img} ${item.name}</h2>
+                <p>Цена: ${item.price} ⭐</p>
+                <button class="btn btn-green" onclick="processWin('${item.id}', 'keep')">В инвентарь</button>
+                <button class="btn btn-blue" onclick="processWin('${item.id}', 'sell', ${item.price})">Продать</button>
+            `;
+        }
+
+        function processWin(id, action, price) {
+            const item = items.find(i => i.id == id);
+            if (action === 'keep') {
+                state.inventory.push({...item, date: Date.now()});
+            } else {
+                state.stars += price;
+            }
+            document.getElementById('modal').style.display = 'none';
+            updateUI();
+        }
+
+        // --- ПРОФИЛЬ И ИНВЕНТАРЬ ---
+        function renderInventory() {
+            const list = document.getElementById('inventory-list');
+            list.innerHTML = state.inventory.map(item => `
+                <div class="inv-item">
+                    <div>${item.img}</div>
+                    <div>${item.name}</div>
+                </div>
+            `).join('');
+        }
+
+        function toggleModal(type) {
+            const modal = document.getElementById('modal');
+            const body = document.getElementById('modal-body');
+            modal.style.display = 'flex';
+
+            if (type === 'deposit') {
+                body.innerHTML = `
+                    <h3>Пополнение звезд</h3>
+                    <input type="number" id="dep-val" placeholder="Кол-во звезд">
+                    <button class="btn btn-green" onclick="handleFinance('dep')">Оплатить</button>
+                    <button onclick="document.getElementById('modal').style.display='none'">Отмена</button>
+                `;
+            } else {
+                body.innerHTML = `
+                    <h3>Вывод звезд</h3>
+                    <input type="number" id="with-val" placeholder="Кол-во звезд">
+                    <button class="btn btn-blue" onclick="handleFinance('with')">Вывести</button>
+                    <button onclick="document.getElementById('modal').style.display='none'">Отмена</button>
+                `;
+            }
+        }
+
+        function handleFinance(type) {
+            const val = parseInt(document.getElementById(type === 'dep' ? 'dep-val' : 'with-val').value);
+            if (!val || val <= 0) return;
+
+            if (type === 'dep') {
+                state.stars += val;
+            } else {
+                if (val > state.stars) return alert('Недостаточно звезд');
+                state.stars -= val;
+            }
+            
+            document.getElementById('modal').style.display = 'none';
+            updateUI();
+        }
+    </script>
+</body>
+</html>
